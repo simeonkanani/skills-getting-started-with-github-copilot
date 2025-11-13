@@ -39,7 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
       card.className = "activity-card";
 
       const participantsList = details.participants
-        .map((p) => `<li>${p}</li>`)
+        .map((p) => `<li><span class="participant-email">${p}</span><button class="delete-btn" data-activity="${name}" data-email="${p}" title="Unregister">✕</button></li>`)
         .join("");
 
       card.innerHTML = `
@@ -55,7 +55,41 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
       `;
       activitiesList.appendChild(card);
+
+      // Add event listeners to delete buttons
+      card.querySelectorAll(".delete-btn").forEach((btn) => {
+        btn.addEventListener("click", async (e) => {
+          e.preventDefault();
+          const activity = btn.getAttribute("data-activity");
+          const email = btn.getAttribute("data-email");
+          await unregisterParticipant(activity, email);
+        });
+      });
     });
+  }
+
+  // Function to unregister a participant
+  async function unregisterParticipant(activityName, email) {
+    try {
+      const response = await fetch(
+        `/activities/${encodeURIComponent(activityName)}/unregister?email=${encodeURIComponent(email)}`,
+        {
+          method: "POST",
+        }
+      );
+
+      const result = await response.json();
+
+      if (response.ok) {
+        // Refresh activities list
+        fetchActivities();
+      } else {
+        alert(result.detail || "Failed to unregister participant");
+      }
+    } catch (error) {
+      alert("Failed to unregister participant. Please try again.");
+      console.error("Error unregistering participant:", error);
+    }
   }
 
   // Handle form submission
@@ -79,6 +113,8 @@ document.addEventListener("DOMContentLoaded", () => {
         messageDiv.textContent = result.message;
         messageDiv.className = "success";
         signupForm.reset();
+        // Refresh activities list to show updated participant count
+        fetchActivities();
       } else {
         messageDiv.textContent = result.detail || "An error occurred";
         messageDiv.className = "error";
